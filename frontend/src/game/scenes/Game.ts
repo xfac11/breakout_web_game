@@ -26,7 +26,6 @@ export class Game extends Scene
     gameState: GameState;
     hud: Hud;
     private spaceKey?: Phaser.Input.Keyboard.Key;
-    private brickClearReported = false;
     private readonly launchWithPointer = (): void =>
     {
         this.launchBall();
@@ -95,16 +94,16 @@ export class Game extends Scene
 
             if (this.gameState.isGameOver)
             {
-                this.changeScene();
+                this.endGame('game-over');
                 return;
             }
         }
 
-        if (this.brickLayout.allDestroyed && !this.brickClearReported)
+        if (this.brickLayout.allDestroyed)
         {
-            this.brickClearReported = true;
-            this.launchText.setText('All bricks cleared!');
             EventBus.emit('bricks-cleared', this.brickLayout.remainingBrickCount);
+            this.endGame('win');
+            return;
         }
 
         if (this.spaceKey?.isDown)
@@ -112,7 +111,7 @@ export class Game extends Scene
             this.launchBall();
         }
 
-        this.launchText.setVisible(this.brickClearReported || !this.ball.isLaunched);
+        this.launchText.setVisible(!this.ball.isLaunched);
     }
 
     private launchBall (): void
@@ -134,8 +133,8 @@ export class Game extends Scene
         }
     }
 
-    changeScene ()
+    private endGame (outcome: 'win' | 'game-over'): void
     {
-        this.scene.start('GameOver');
+        this.scene.start('GameOver', { outcome, score: this.gameState.score });
     }
 }
