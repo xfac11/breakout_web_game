@@ -8,6 +8,8 @@ import { Paddle } from '../objects/Paddle';
 import { Ball } from '../objects/Ball';
 import { BrickLayout } from '../objects/BrickLayout';
 import { World } from '../objects/World';
+import { GameState } from '../GameState';
+import { Hud } from '../ui/Hud';
 
 export class Game extends Scene
 {
@@ -21,6 +23,8 @@ export class Game extends Scene
     keyboardInput: KeyboardPaddleInput;
     touchInput: TouchPaddleInput;
     testInput: TestPaddleInput;
+    gameState: GameState;
+    hud: Hud;
     private spaceKey?: Phaser.Input.Keyboard.Key;
     private brickClearReported = false;
     private readonly launchWithPointer = (): void =>
@@ -45,6 +49,9 @@ export class Game extends Scene
         this.ball = new Ball(this, this.paddle.x, this.paddle.y - this.paddle.height / 2 - 12);
         this.brickLayout = new BrickLayout(this, BrickLayout.testLayout);
         this.world = new World(this, this.brickLayout);
+        this.gameState = new GameState(3);
+        this.hud = new Hud(this);
+        this.hud.update(this.gameState);
         this.keyboardInput = new KeyboardPaddleInput(this);
         this.touchInput = new TouchPaddleInput(this);
         this.testInput = new TestPaddleInput();
@@ -73,7 +80,25 @@ export class Game extends Scene
 
         this.paddle.move(direction, delta);
         this.ball.update(this.paddle, delta);
-        this.world.update(this.ball, this.paddle);
+        const collisionResult = this.world.update(this.ball, this.paddle);
+
+        if (collisionResult.brickDestroyed)
+        {
+            this.gameState.addBrickScore();
+            this.hud.update(this.gameState);
+        }
+
+        if (collisionResult.ballLost)
+        {
+            this.gameState.loseLife();
+            this.hud.update(this.gameState);
+
+            if (this.gameState.isGameOver)
+            {
+                this.changeScene();
+                return;
+            }
+        }
 
         if (this.brickLayout.allDestroyed && !this.brickClearReported)
         {
@@ -100,6 +125,7 @@ export class Game extends Scene
         this.keyboardInput.destroy();
         this.touchInput.destroy();
         this.testInput.destroy();
+        this.hud.destroy();
         this.input.off('pointerdown', this.launchWithPointer);
         if (this.spaceKey)
         {

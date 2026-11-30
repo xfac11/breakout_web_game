@@ -17,16 +17,20 @@ export class World
         this.gameHeight = scene.scale.height;
     }
 
-    update (ball: Ball, paddle: Paddle): void
+    update (ball: Ball, paddle: Paddle): { brickDestroyed: boolean; ballLost: boolean }
     {
         this.bounceOffWalls(ball);
         this.bounceOffPaddle(ball, paddle);
-        this.handleBrickCollisions(ball);
+        const brickDestroyed = this.handleBrickCollisions(ball);
+        let ballLost = false;
 
         if (ball.y - ball.radius > this.gameHeight)
         {
             ball.reset(paddle);
+            ballLost = true;
         }
+
+        return { brickDestroyed, ballLost };
     }
 
     private bounceOffWalls (ball: Ball): void
@@ -76,17 +80,18 @@ export class World
         }
     }
 
-    private handleBrickCollisions (ball: Ball): void
+    private handleBrickCollisions (ball: Ball): boolean
     {
         for (const brick of this.brickLayout.activeBricks)
         {
             if (this.circleIntersectsRectangle(ball, brick))
             {
                 this.resolveBrickCollision(ball, brick);
-                brick.hit();
-                return;
+                return brick.hit();
             }
         }
+
+        return false;
     }
 
     private circleIntersectsRectangle (ball: Ball, brick: Brick): boolean
