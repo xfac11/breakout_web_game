@@ -6,6 +6,8 @@ import { TestPaddleInput } from '../input/TestPaddleInput';
 import { TouchPaddleInput } from '../input/TouchPaddleInput';
 import { Paddle } from '../objects/Paddle';
 import { Ball } from '../objects/Ball';
+import { BrickLayout } from '../objects/BrickLayout';
+import { World } from '../objects/World';
 
 export class Game extends Scene
 {
@@ -13,11 +15,14 @@ export class Game extends Scene
     background: Phaser.GameObjects.Image;
     paddle: Paddle;
     ball: Ball;
+    brickLayout: BrickLayout;
+    world: World;
     launchText: Phaser.GameObjects.Text;
     keyboardInput: KeyboardPaddleInput;
     touchInput: TouchPaddleInput;
     testInput: TestPaddleInput;
     private spaceKey?: Phaser.Input.Keyboard.Key;
+    private brickClearReported = false;
     private readonly launchWithPointer = (): void =>
     {
         this.launchBall();
@@ -38,6 +43,8 @@ export class Game extends Scene
 
         this.paddle = new Paddle(this, this.scale.width / 2, this.scale.height - 48, 128, 20);
         this.ball = new Ball(this, this.paddle.x, this.paddle.y - this.paddle.height / 2 - 12);
+        this.brickLayout = new BrickLayout(this, BrickLayout.testLayout);
+        this.world = new World(this, this.brickLayout);
         this.keyboardInput = new KeyboardPaddleInput(this);
         this.touchInput = new TouchPaddleInput(this);
         this.testInput = new TestPaddleInput();
@@ -66,13 +73,21 @@ export class Game extends Scene
 
         this.paddle.move(direction, delta);
         this.ball.update(this.paddle, delta);
+        this.world.update(this.ball, this.paddle);
+
+        if (this.brickLayout.allDestroyed && !this.brickClearReported)
+        {
+            this.brickClearReported = true;
+            this.launchText.setText('All bricks cleared!');
+            EventBus.emit('bricks-cleared', this.brickLayout.remainingBrickCount);
+        }
 
         if (this.spaceKey?.isDown)
         {
             this.launchBall();
         }
 
-        this.launchText.setVisible(!this.ball.isLaunched);
+        this.launchText.setVisible(this.brickClearReported || !this.ball.isLaunched);
     }
 
     private launchBall (): void
