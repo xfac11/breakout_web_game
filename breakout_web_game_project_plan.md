@@ -267,7 +267,8 @@ Begin with basic validation and clearly document its limitations. Consider stron
 
 - [ ] Create a minimal TypeScript frontend.
 - [ ] Use Phaser for game infrastructure.
-- [ ] Implement paddle movement, ball behavior, brick collisions, scoring, lives, and restart.
+- [x] Implement paddle movement, ball behavior, brick collisions, scoring, and lives.
+- [x] Add restart after winning or losing (implemented with issue #6 in PR #15).
 - [ ] Keep the game playable without a network connection.
 
 **Success criterion:** A player can complete a game locally.
